@@ -1,0 +1,12 @@
+sqlalchemy
+alembic
+psycopg2-binary
+pydantic-settings
+pgvector
+langchain
+langchain-openai
+langchain-postgres
+crewai
+python-dotenv
+tenacity
+cachetools # For in-memory caching of frequent vector queries

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: polyscribe-api-svc
+spec:
+  selector:
+    app: polyscribe
+    component: api
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8000
+  type: LoadBalancer # Use ClusterIP if behind an Ingress

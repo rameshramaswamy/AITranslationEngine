@@ -1,0 +1,4 @@
+python-jose[cryptography]
+requests
+cryptography
+pydantic-settings

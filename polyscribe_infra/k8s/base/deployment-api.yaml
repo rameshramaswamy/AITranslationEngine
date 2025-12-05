@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: polyscribe-api
+  labels:
+    app: polyscribe
+    component: api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: polyscribe
+      component: api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1       # Allow 1 extra pod during updates
+      maxUnavailable: 0 # Zero downtime updates
+  template:
+    metadata:
+      labels:
+        app: polyscribe
+        component: api
+      annotations:
+        # Prometheus Scraping Config
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 3000
+        fsGroup: 2000
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: component
+                  operator: In
+                  values:
+                  - api
+              topologyKey: kubernetes.io/hostname
+      containers:
+      - name: api
+        image: polyscribe:latest
+        imagePullPolicy: IfNotPresent
+        command: ["/app/entrypoint.sh"]
+        ports:
+        - containerPort: 8000
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true # Prevent malware from writing to disk
+          capabilities:
+            drop:
+            - ALL
+        # Mount /tmp as a volume because the FS is read-only
+        volumeMounts:
+        - name: tmp-volume
+          mountPath: /tmp
+        env:
+        - name: ROLE
+          value: "api"
+        envFrom:
+        - configMapRef:
+            name: polyscribe-config
+        - secretRef:
+            name: polyscribe-secrets
+        ports:
+        - containerPort: 8000
+        resources:
+          requests:
+            cpu: "250m"   # Guaranteed 0.25 core
+            memory: "512Mi"
+          limits:
+            cpu: "1000m"  # Cap at 1 core
+            memory: "1Gi"
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 15
+          periodSeconds: 20
+
+      volumes:
+      - name: tmp-volume
+        emptyDir: {}

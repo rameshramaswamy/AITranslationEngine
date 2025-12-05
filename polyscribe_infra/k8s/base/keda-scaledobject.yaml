@@ -1,0 +1,18 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: polyscribe-worker-scaler
+spec:
+  scaleTargetRef:
+    name: polyscribe-worker
+  minReplicaCount: 1   # Always keep 1 worker alive
+  maxReplicaCount: 20  # Cap costs
+  pollingInterval: 15  # Check Redis every 15s
+  cooldownPeriod: 300  # Wait 5 mins before scaling down (avoids flapping)
+  triggers:
+  - type: redis
+    metadata:
+      addressFromEnv: REDIS_URL
+      listName: translations      # The Celery queue name
+      listLength: "5"             # Target: 5 jobs per worker
+      # Logic: If queue=20, KEDA spins up 4 workers (20/5)

@@ -1,0 +1,10 @@
+sqlalchemy
+alembic
+psycopg2-binary
+pydantic-settings
+pgvector
+langchain-openai
+langchain-postgres
+crewai
+python-dotenv
+prometheus-fastapi-instrumentator

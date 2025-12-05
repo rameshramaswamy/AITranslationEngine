@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-allow-ingress
+spec:
+  podSelector:
+    matchLabels:
+      component: api
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector: {} # Allow from Ingress Controller (usually in different ns)
+    ports:
+    - protocol: TCP
+      port: 8000
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: worker-deny-ingress
+spec:
+  podSelector:
+    matchLabels:
+      component: worker
+  policyTypes:
+  - Ingress
+  # Empty ingress rule = Deny All Incoming Traffic
+  # Workers only pull tasks; nobody initiates connection to them.
